@@ -1,0 +1,238 @@
+أبدأ بالنسخة الأولى من **«حارس المنارة»**: لعبة عربية تعمل على الهاتف والكمبيوتر، فيها مستويات ونتائج محفوظة وأزرار لمس. هذه نسخة تشغيلية داخل المتصفح، وليست ملف APK جاهزًا؛ لا أستطيع بناء ملف التطبيق أو تثبيته من داخل المحادثة.
+
+انسخ الكود كاملًا في ملف باسم `index.html` وافتحه في المتصفح لتجربته. صُمّم ليكون أساسًا يمكن تحويله لاحقًا إلى تطبيق أندرويد:
+
+```html
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#071522">
+<title>حارس المنارة</title>
+<style>
+:root{color-scheme:dark;--gold:#ffd777;--text:#f5f0e5;--muted:#a9bac2}
+*{box-sizing:border-box}
+body{margin:0;background:#071522;color:var(--text);font-family:Tahoma,Arial,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+.app{width:min(980px,100%);margin:auto;padding:14px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:#20394a;font-size:25px}
+h1{margin:0;color:var(--gold);font-size:20px}
+.sub{color:var(--muted);font-size:12px;margin-top:4px}
+.pill{border:1px solid #2e4656;border-radius:999px;padding:8px 12px;color:#dce8e8;font-size:13px}
+.stage{position:relative;overflow:hidden;border:1px solid #324b5b;border-radius:20px;background:#102535;box-shadow:0 18px 55px #0007}
+canvas{display:block;width:100%;height:auto;touch-action:none}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;padding:20px;background:#061521bf;text-align:center}
+.overlay.hidden{display:none}
+.card{width:min(430px,100%);padding:24px;border:1px solid #516675;border-radius:20px;background:#0c2030ed;box-shadow:0 12px 40px #0008}
+.card h2{margin:0 0 10px;color:var(--gold)}
+.card p{color:#d0dcde;line-height:1.8;margin:8px 0 18px}
+.primary,.secondary{border:0;border-radius:12px;padding:12px 20px;font-weight:bold}
+.primary{background:linear-gradient(135deg,#ffe49c,#e6a94c);color:#17212a}
+.secondary{background:#243b4b;color:#f5f0e5}
+.controls{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;padding:12px}
+.controls button{min-width:125px}
+footer{text-align:center;color:#80949e;font-size:12px;padding:3px}
+@media(max-width:560px){.app{padding:9px}.pill{font-size:11px;padding:7px 9px}.logo{width:40px;height:40px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="logo">🗼</div>
+      <div><h1>حارس المنارة</h1><div class="sub">مغامرة بحرية عربية</div></div>
+    </div>
+    <div class="pill" id="best">أفضل نتيجة: ٠</div>
+  </header>
+
+  <section class="stage">
+    <canvas id="game" width="960" height="540" aria-label="لعبة حارس المنارة"></canvas>
+    <div class="overlay" id="overlay">
+      <div class="card">
+        <h2 id="title">أنقذ السفن من الشعاب</h2>
+        <p id="description">وجّه شعاع المنارة نحو السفينة، ثم أرسل الإشارة قبل أن تصل إلى الصخور.</p>
+        <button class="primary" id="start">ابدأ اللعب</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="controls">
+    <button class="secondary" id="pause">إيقاف مؤقت</button>
+    <button class="secondary" id="sound">الصوت: مغلق</button>
+    <button class="secondary" id="restart">إعادة اللعب</button>
+  </div>
+  <footer>حرّك إصبعك لتوجيه الضوء، واضغط على البحر لإرسال الإشارة.</footer>
+</div>
+
+<script>
+(() => {
+  const canvas = document.querySelector("#game");
+  const ctx = canvas.getContext("2d");
+  const overlay = document.querySelector("#overlay");
+  const title = document.querySelector("#title");
+  const description = document.querySelector("#description");
+  const startButton = document.querySelector("#start");
+  const pauseButton = document.querySelector("#pause");
+  const soundButton = document.querySelector("#sound");
+  const bestLabel = document.querySelector("#best");
+
+  const W = canvas.width, H = canvas.height;
+  const lighthouse = {x: 850, y: 275};
+  const lanes = [190, 285, 380];
+  const arabicDigits = n => String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
+  let ships = [], score = 0, lives = 3, level = 1;
+  let best = Number(localStorage.getItem("lighthouseBest") || 0);
+  let aim = Math.PI, state = "menu", spawn = 0, last = 0;
+  let soundOn = false, audio;
+
+  bestLabel.textContent = "أفضل نتيجة: " + arabicDigits(best);
+
+  function showOverlay(head, text, button) {
+    title.textContent = head;
+    description.textContent = text;
+    startButton.textContent = button;
+    overlay.classList.remove("hidden");
+  }
+  function hideOverlay(){ overlay.classList.add("hidden"); }
+
+  function begin() {
+    ships = []; score = 0; lives = 3; level = 1;
+    aim = Math.PI; spawn = .6; state = "playing";
+    pauseButton.textContent = "إيقاف مؤقت";
+    hideOverlay();
+  }
+  function togglePause() {
+    if(state === "playing"){
+      state = "paused"; pauseButton.textContent = "متابعة";
+      showOverlay("اللعبة متوقفة", "خذ وقتك، ثم تابع مناوبة الإنقاذ.", "متابعة");
+    } else if(state === "paused") {
+      state = "playing"; pauseButton.textContent = "إيقاف مؤقت"; hideOverlay();
+    }
+  }
+  function setAim(event) {
+    const rect = canvas.getBoundingClientRect();
+    const x = (event.clientX - rect.left) * W / rect.width;
+    const y = (event.clientY - rect.top) * H / rect.height;
+    let a = Math.atan2(y - lighthouse.y, x - lighthouse.x);
+    const delta = Math.atan2(Math.sin(a - Math.PI), Math.cos(a - Math.PI));
+    aim = Math.PI + Math.max(-.9, Math.min(.9, delta));
+  }
+  function beep(freq=520, duration=.09) {
+    if(!soundOn) return;
+    try {
+      audio ||= new (window.AudioContext || window.webkitAudioContext)();
+      const osc = audio.createOscillator(), gain = audio.createGain();
+      osc.frequency.value = freq; gain.gain.value = .045;
+      osc.connect(gain); gain.connect(audio.destination);
+      osc.start(); gain.gain.exponentialRampToValueAtTime(.001, audio.currentTime+duration);
+      osc.stop(audio.currentTime+duration);
+    } catch {}
+  }
+  function sendSignal() {
+    if(state !== "playing") return;
+    let target = null, bestAngle = .18;
+    for(const ship of ships) {
+      if(ship.saved || ship.x < 430 || ship.x > 790) continue;
+      const a = Math.atan2(ship.y-lighthouse.y, ship.x-lighthouse.x);
+      const diff = Math.abs(Math.atan2(Math.sin(a-aim), Math.cos(a-aim)));
+      if(diff < bestAngle){ bestAngle=diff; target=ship; }
+    }
+    if(target) {
+      target.saved = true; score++; level = 1 + Math.floor(score/5);
+      beep(740);
+      if(score > best){ best=score; localStorage.setItem("lighthouseBest",best); bestLabel.textContent="أفضل نتيجة: "+arabicDigits(best); }
+    } else beep(180,.13);
+  }
+
+  canvas.addEventListener("pointermove", e => { if(state==="playing") setAim(e); });
+  canvas.addEventListener("pointerdown", e => {
+    if(state!=="playing") return;
+    setAim(e); sendSignal();
+  });
+  startButton.addEventListener("click", () => {
+    if(state==="paused"){state="playing";pauseButton.textContent="إيقاف مؤقت";hideOverlay();}
+    else begin();
+  });
+  pauseButton.addEventListener("click", togglePause);
+  document.querySelector("#restart").addEventListener("click", begin);
+  soundButton.addEventListener("click", () => {
+    soundOn=!soundOn; soundButton.textContent="الصوت: "+(soundOn?"مفتوح":"مغلق"); beep();
+  });
+  window.addEventListener("keydown", e => {
+    if(e.code==="Space"){e.preventDefault();sendSignal();}
+    if(e.code==="ArrowUp") aim=Math.max(Math.PI-.9,aim-.07);
+    if(e.code==="ArrowDown") aim=Math.min(Math.PI+.9,aim+.07);
+    if(e.code==="Escape") togglePause();
+  });
+
+  function addShip(){
+    ships.push({x:50,y:lanes[Math.floor(Math.random()*lanes.length)],saved:false,speed:54+level*5+Math.random()*15});
+  }
+  function background(){
+    const sky=ctx.createLinearGradient(0,0,0,H);
+    sky.addColorStop(0,"#102436"); sky.addColorStop(.38,"#244451"); sky.addColorStop(1,"#0a2937");
+    ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+    ctx.fillStyle="#f4dfae";
+    for(let i=0;i<45;i++){ctx.globalAlpha=.25+(i%4)*.12;ctx.fillRect((i*173+31)%W,(i*67+19)%155,2,2)}
+    ctx.globalAlpha=1;
+    ctx.strokeStyle="#a3c8bd";ctx.globalAlpha=.18;ctx.lineWidth=2;
+    for(let y=205;y<530;y+=42){ctx.beginPath();ctx.moveTo(0,y);for(let x=0;x<=W;x+=35)ctx.lineTo(x,y+Math.sin(x/42+y)*4);ctx.stroke()}
+    ctx.globalAlpha=1;
+    // الصخور
+    ctx.fillStyle="#26383d";ctx.beginPath();ctx.moveTo(715,490);ctx.lineTo(752,420);ctx.lineTo(783,465);ctx.lineTo(820,398);ctx.lineTo(890,490);ctx.closePath();ctx.fill();
+  }
+  function drawLighthouse(){
+    ctx.save();ctx.globalAlpha=.17;ctx.fillStyle="#ffe493";
+    ctx.beginPath();ctx.moveTo(lighthouse.x,lighthouse.y);
+    ctx.lineTo(lighthouse.x+950*Math.cos(aim-.12),lighthouse.y+950*Math.sin(aim-.12));
+    ctx.lineTo(lighthouse.x+950*Math.cos(aim+.12),lighthouse.y+950*Math.sin(aim+.12));
+    ctx.closePath();ctx.fill();ctx.restore();
+    ctx.fillStyle="#e6dfc9";ctx.beginPath();ctx.moveTo(815,445);ctx.lineTo(832,275);ctx.lineTo(868,275);ctx.lineTo(886,445);ctx.closePath();ctx.fill();
+    ctx.fillStyle="#b94e42";ctx.fillRect(832,323,37,18);
+    ctx.fillStyle="#f6d36f";ctx.fillRect(835,252,31,25);
+    ctx.fillStyle="#b94e42";ctx.fillRect(829,245,43,8);
+    ctx.fillStyle="#d9e3dc";ctx.fillRect(842,220,16,25);
+    ctx.fillStyle="#fff0ad";ctx.beginPath();ctx.arc(lighthouse.x,lighthouse.y,7,0,Math.PI*2);ctx.fill();
+  }
+  function drawShips(){
+    ctx.textAlign="center";ctx.font="32px serif";
+    for(const s of ships){
+      if(!s.saved){
+        ctx.fillText("⛵",s.x,s.y+11);
+        if(s.x>430&&s.x<790){ctx.strokeStyle="#ffe08a";ctx.globalAlpha=.75;ctx.beginPath();ctx.arc(s.x,s.y,23,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1}
+      } else {ctx.fillStyle="#b7e3cf";ctx.font="bold 15px Tahoma";ctx.fillText("نجت!",s.x,s.y-18);ctx.font="32px serif"}
+    }
+    ctx.textAlign="start";
+  }
+  function hud(){
+    ctx.fillStyle="#061924cc";ctx.fillRect(18,16,230,76);
+    ctx.fillStyle="#ffe18b";ctx.font="bold 19px Tahoma";
+    ctx.fillText("السفن المنقذة: "+arabicDigits(score),32,43);
+    ctx.fillStyle="#d7e4e5";ctx.font="16px Tahoma";
+    ctx.fillText("المرحلة: "+arabicDigits(level),32,68);
+    ctx.fillStyle="#f2a29a";ctx.fillText("المحاولات: "+arabicDigits(lives),32,88);
+  }
+  function update(dt){
+    if(state!=="playing")return;
+    spawn-=dt;if(spawn<=0){addShip();spawn=Math.max(1.25,2.35-level*.08)}
+    for(const s of ships){
+      if(s.saved){s.x+=100*dt;continue}
+      s.x+=s.speed*dt;
+      if(s.x>790){s.saved=true;lives--;beep(130,.18);if(lives<=0){state="over";showOverlay("انتهت المناوبة","أنقذت "+arabicDigits(score)+" سفينة. أعد المحاولة وحطّم رقمك القياسي!","العب مجددًا")}}
+    }
+    ships=ships.filter(s=>!s.saved||s.x<950);
+  }
+  function frame(time){
+    const dt=Math.min((time-last)/1000||0,.04);last=time;
+    update(dt);background();drawLighthouse();drawShips();hud();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
+```
