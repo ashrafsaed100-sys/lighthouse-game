@@ -1,33 +1,28 @@
-أبدأ بالنسخة الأولى من **«حارس المنارة»**: لعبة عربية تعمل على الهاتف والكمبيوتر، فيها مستويات ونتائج محفوظة وأزرار لمس. هذه نسخة تشغيلية داخل المتصفح، وليست ملف APK جاهزًا؛ لا أستطيع بناء ملف التطبيق أو تثبيته من داخل المحادثة.
 
-انسخ الكود كاملًا في ملف باسم `index.html` وافتحه في المتصفح لتجربته. صُمّم ليكون أساسًا يمكن تحويله لاحقًا إلى تطبيق أندرويد:
-
-```html
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#071522">
-<title>حارس المنارة</title>
+<title>أشرف حارس المنارة</title>
 <style>
-:root{color-scheme:dark;--gold:#ffd777;--text:#f5f0e5;--muted:#a9bac2}
 *{box-sizing:border-box}
-body{margin:0;background:#071522;color:var(--text);font-family:Tahoma,Arial,sans-serif}
-button{font:inherit;color:inherit;cursor:pointer}
-.app{width:min(980px,100%);margin:auto;padding:14px}
-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+body{margin:0;background:#071522;color:#f5f0e5;font-family:Tahoma,Arial,sans-serif}
+button{font:inherit;cursor:pointer}
+.app{width:min(960px,100%);margin:auto;padding:14px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
 .brand{display:flex;align-items:center;gap:10px}
 .logo{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:#20394a;font-size:25px}
-h1{margin:0;color:var(--gold);font-size:20px}
-.sub{color:var(--muted);font-size:12px;margin-top:4px}
+h1{margin:0;color:#ffd777;font-size:20px}
+.sub{color:#a9bac2;font-size:13px;margin-top:4px}
 .pill{border:1px solid #2e4656;border-radius:999px;padding:8px 12px;color:#dce8e8;font-size:13px}
-.stage{position:relative;overflow:hidden;border:1px solid #324b5b;border-radius:20px;background:#102535;box-shadow:0 18px 55px #0007}
+.stage{position:relative;overflow:hidden;border:1px solid #324b5b;border-radius:20px;background:#102535}
 canvas{display:block;width:100%;height:auto;touch-action:none}
-.overlay{position:absolute;inset:0;display:grid;place-items:center;padding:20px;background:#061521bf;text-align:center}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;padding:18px;background:#061521bd;text-align:center}
 .overlay.hidden{display:none}
-.card{width:min(430px,100%);padding:24px;border:1px solid #516675;border-radius:20px;background:#0c2030ed;box-shadow:0 12px 40px #0008}
-.card h2{margin:0 0 10px;color:var(--gold)}
+.card{width:min(430px,100%);padding:24px;border:1px solid #516675;border-radius:20px;background:#0c2030ed}
+.card h2{margin:0 0 10px;color:#ffd777}
 .card p{color:#d0dcde;line-height:1.8;margin:8px 0 18px}
 .primary,.secondary{border:0;border-radius:12px;padding:12px 20px;font-weight:bold}
 .primary{background:linear-gradient(135deg,#ffe49c,#e6a94c);color:#17212a}
@@ -35,7 +30,7 @@ canvas{display:block;width:100%;height:auto;touch-action:none}
 .controls{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;padding:12px}
 .controls button{min-width:125px}
 footer{text-align:center;color:#80949e;font-size:12px;padding:3px}
-@media(max-width:560px){.app{padding:9px}.pill{font-size:11px;padding:7px 9px}.logo{width:40px;height:40px}}
+@media(max-width:560px){.app{padding:9px}h1{font-size:17px}.pill{font-size:11px;padding:7px 9px}.controls button{min-width:100px}}
 </style>
 </head>
 <body>
@@ -43,17 +38,20 @@ footer{text-align:center;color:#80949e;font-size:12px;padding:3px}
   <header>
     <div class="brand">
       <div class="logo">🗼</div>
-      <div><h1>حارس المنارة</h1><div class="sub">مغامرة بحرية عربية</div></div>
+      <div>
+        <h1>أشرف حارس المنارة</h1>
+        <div class="sub">لعبة حراسة المنارة</div>
+      </div>
     </div>
-    <div class="pill" id="best">أفضل نتيجة: ٠</div>
+    <div class="pill" id="info">المرحلة ١ · النقاط ٠ · الأرواح ٥</div>
   </header>
 
   <section class="stage">
     <canvas id="game" width="960" height="540" aria-label="لعبة حارس المنارة"></canvas>
     <div class="overlay" id="overlay">
       <div class="card">
-        <h2 id="title">أنقذ السفن من الشعاب</h2>
-        <p id="description">وجّه شعاع المنارة نحو السفينة، ثم أرسل الإشارة قبل أن تصل إلى الصخور.</p>
+        <h2 id="title">حارس المنارة</h2>
+        <p id="description">احمِ المنارة من الأهداف القادمة! المس الهدف أو انقر عليه لإطلاق النار. اجتز المراحل الست.</p>
         <button class="primary" id="start">ابدأ اللعب</button>
       </div>
     </div>
@@ -61,178 +59,360 @@ footer{text-align:center;color:#80949e;font-size:12px;padding:3px}
 
   <div class="controls">
     <button class="secondary" id="pause">إيقاف مؤقت</button>
-    <button class="secondary" id="sound">الصوت: مغلق</button>
+    <button class="secondary" id="sound">الصوت: تشغيل</button>
     <button class="secondary" id="restart">إعادة اللعب</button>
   </div>
-  <footer>حرّك إصبعك لتوجيه الضوء، واضغط على البحر لإرسال الإشارة.</footer>
+  <footer>المس الهدف أو انقر عليه لإطلاق النار قبل أن يصل إلى المنارة.</footer>
 </div>
 
 <script>
 (() => {
-  const canvas = document.querySelector("#game");
+  const canvas = document.getElementById("game");
   const ctx = canvas.getContext("2d");
-  const overlay = document.querySelector("#overlay");
-  const title = document.querySelector("#title");
-  const description = document.querySelector("#description");
-  const startButton = document.querySelector("#start");
-  const pauseButton = document.querySelector("#pause");
-  const soundButton = document.querySelector("#sound");
-  const bestLabel = document.querySelector("#best");
+  const overlay = document.getElementById("overlay");
+  const title = document.getElementById("title");
+  const description = document.getElementById("description");
+  const info = document.getElementById("info");
+  const startButton = document.getElementById("start");
+  const pauseButton = document.getElementById("pause");
+  const soundButton = document.getElementById("sound");
 
   const W = canvas.width, H = canvas.height;
-  const lighthouse = {x: 850, y: 275};
-  const lanes = [190, 285, 380];
-  const arabicDigits = n => String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
-  let ships = [], score = 0, lives = 3, level = 1;
-  let best = Number(localStorage.getItem("lighthouseBest") || 0);
-  let aim = Math.PI, state = "menu", spawn = 0, last = 0;
-  let soundOn = false, audio;
+  const goals = [5, 8, 11, 14, 17, 20];
+  let stage = 1, score = 0, lives = 5, hits = 0;
+  let targets = [], bullets = [];
+  let running = false, paused = false, ended = false, soundOn = true;
+  let lastTime = 0, lastSpawn = 0, transitionAt = 0, banner = "";
+  let aim = {x: 760, y: 300};
+  let audio;
 
-  bestLabel.textContent = "أفضل نتيجة: " + arabicDigits(best);
+  function arabicNumber(n) {
+    return String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
+  }
 
-  function showOverlay(head, text, button) {
-    title.textContent = head;
-    description.textContent = text;
-    startButton.textContent = button;
-    overlay.classList.remove("hidden");
+  function updateInfo() {
+    info.textContent = `المرحلة ${arabicNumber(stage)} · النقاط ${arabicNumber(score)} · الأرواح ${arabicNumber(lives)}`;
   }
-  function hideOverlay(){ overlay.classList.add("hidden"); }
 
-  function begin() {
-    ships = []; score = 0; lives = 3; level = 1;
-    aim = Math.PI; spawn = .6; state = "playing";
-    pauseButton.textContent = "إيقاف مؤقت";
-    hideOverlay();
-  }
-  function togglePause() {
-    if(state === "playing"){
-      state = "paused"; pauseButton.textContent = "متابعة";
-      showOverlay("اللعبة متوقفة", "خذ وقتك، ثم تابع مناوبة الإنقاذ.", "متابعة");
-    } else if(state === "paused") {
-      state = "playing"; pauseButton.textContent = "إيقاف مؤقت"; hideOverlay();
-    }
-  }
-  function setAim(event) {
-    const rect = canvas.getBoundingClientRect();
-    const x = (event.clientX - rect.left) * W / rect.width;
-    const y = (event.clientY - rect.top) * H / rect.height;
-    let a = Math.atan2(y - lighthouse.y, x - lighthouse.x);
-    const delta = Math.atan2(Math.sin(a - Math.PI), Math.cos(a - Math.PI));
-    aim = Math.PI + Math.max(-.9, Math.min(.9, delta));
-  }
-  function beep(freq=520, duration=.09) {
-    if(!soundOn) return;
+  function tone(freq = 500, duration = .08, type = "sine") {
+    if (!soundOn) return;
     try {
-      audio ||= new (window.AudioContext || window.webkitAudioContext)();
-      const osc = audio.createOscillator(), gain = audio.createGain();
-      osc.frequency.value = freq; gain.gain.value = .045;
-      osc.connect(gain); gain.connect(audio.destination);
-      osc.start(); gain.gain.exponentialRampToValueAtTime(.001, audio.currentTime+duration);
-      osc.stop(audio.currentTime+duration);
-    } catch {}
-  }
-  function sendSignal() {
-    if(state !== "playing") return;
-    let target = null, bestAngle = .18;
-    for(const ship of ships) {
-      if(ship.saved || ship.x < 430 || ship.x > 790) continue;
-      const a = Math.atan2(ship.y-lighthouse.y, ship.x-lighthouse.x);
-      const diff = Math.abs(Math.atan2(Math.sin(a-aim), Math.cos(a-aim)));
-      if(diff < bestAngle){ bestAngle=diff; target=ship; }
-    }
-    if(target) {
-      target.saved = true; score++; level = 1 + Math.floor(score/5);
-      beep(740);
-      if(score > best){ best=score; localStorage.setItem("lighthouseBest",best); bestLabel.textContent="أفضل نتيجة: "+arabicDigits(best); }
-    } else beep(180,.13);
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === "suspended") audio.resume();
+      const oscillator = audio.createOscillator();
+      const gain = audio.createGain();
+      oscillator.type = type;
+      oscillator.frequency.value = freq;
+      gain.gain.setValueAtTime(.08, audio.currentTime);
+      gain.gain.exponentialRampToValueAtTime(.001, audio.currentTime + duration);
+      oscillator.connect(gain);
+      gain.connect(audio.destination);
+      oscillator.start();
+      oscillator.stop(audio.currentTime + duration);
+    } catch (_) {}
   }
 
-  canvas.addEventListener("pointermove", e => { if(state==="playing") setAim(e); });
-  canvas.addEventListener("pointerdown", e => {
-    if(state!=="playing") return;
-    setAim(e); sendSignal();
-  });
-  startButton.addEventListener("click", () => {
-    if(state==="paused"){state="playing";pauseButton.textContent="إيقاف مؤقت";hideOverlay();}
-    else begin();
-  });
-  pauseButton.addEventListener("click", togglePause);
-  document.querySelector("#restart").addEventListener("click", begin);
-  soundButton.addEventListener("click", () => {
-    soundOn=!soundOn; soundButton.textContent="الصوت: "+(soundOn?"مفتوح":"مغلق"); beep();
-  });
-  window.addEventListener("keydown", e => {
-    if(e.code==="Space"){e.preventDefault();sendSignal();}
-    if(e.code==="ArrowUp") aim=Math.max(Math.PI-.9,aim-.07);
-    if(e.code==="ArrowDown") aim=Math.min(Math.PI+.9,aim+.07);
-    if(e.code==="Escape") togglePause();
-  });
+  function drawScene() {
+    const sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, "#102a4a");
+    sky.addColorStop(.65, "#24506a");
+    sky.addColorStop(.66, "#123b50");
+    sky.addColorStop(1, "#071d30");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, H);
 
-  function addShip(){
-    ships.push({x:50,y:lanes[Math.floor(Math.random()*lanes.length)],saved:false,speed:54+level*5+Math.random()*15});
-  }
-  function background(){
-    const sky=ctx.createLinearGradient(0,0,0,H);
-    sky.addColorStop(0,"#102436"); sky.addColorStop(.38,"#244451"); sky.addColorStop(1,"#0a2937");
-    ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
-    ctx.fillStyle="#f4dfae";
-    for(let i=0;i<45;i++){ctx.globalAlpha=.25+(i%4)*.12;ctx.fillRect((i*173+31)%W,(i*67+19)%155,2,2)}
-    ctx.globalAlpha=1;
-    ctx.strokeStyle="#a3c8bd";ctx.globalAlpha=.18;ctx.lineWidth=2;
-    for(let y=205;y<530;y+=42){ctx.beginPath();ctx.moveTo(0,y);for(let x=0;x<=W;x+=35)ctx.lineTo(x,y+Math.sin(x/42+y)*4);ctx.stroke()}
-    ctx.globalAlpha=1;
-    // الصخور
-    ctx.fillStyle="#26383d";ctx.beginPath();ctx.moveTo(715,490);ctx.lineTo(752,420);ctx.lineTo(783,465);ctx.lineTo(820,398);ctx.lineTo(890,490);ctx.closePath();ctx.fill();
-  }
-  function drawLighthouse(){
-    ctx.save();ctx.globalAlpha=.17;ctx.fillStyle="#ffe493";
-    ctx.beginPath();ctx.moveTo(lighthouse.x,lighthouse.y);
-    ctx.lineTo(lighthouse.x+950*Math.cos(aim-.12),lighthouse.y+950*Math.sin(aim-.12));
-    ctx.lineTo(lighthouse.x+950*Math.cos(aim+.12),lighthouse.y+950*Math.sin(aim+.12));
-    ctx.closePath();ctx.fill();ctx.restore();
-    ctx.fillStyle="#e6dfc9";ctx.beginPath();ctx.moveTo(815,445);ctx.lineTo(832,275);ctx.lineTo(868,275);ctx.lineTo(886,445);ctx.closePath();ctx.fill();
-    ctx.fillStyle="#b94e42";ctx.fillRect(832,323,37,18);
-    ctx.fillStyle="#f6d36f";ctx.fillRect(835,252,31,25);
-    ctx.fillStyle="#b94e42";ctx.fillRect(829,245,43,8);
-    ctx.fillStyle="#d9e3dc";ctx.fillRect(842,220,16,25);
-    ctx.fillStyle="#fff0ad";ctx.beginPath();ctx.arc(lighthouse.x,lighthouse.y,7,0,Math.PI*2);ctx.fill();
-  }
-  function drawShips(){
-    ctx.textAlign="center";ctx.font="32px serif";
-    for(const s of ships){
-      if(!s.saved){
-        ctx.fillText("⛵",s.x,s.y+11);
-        if(s.x>430&&s.x<790){ctx.strokeStyle="#ffe08a";ctx.globalAlpha=.75;ctx.beginPath();ctx.arc(s.x,s.y,23,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1}
-      } else {ctx.fillStyle="#b7e3cf";ctx.font="bold 15px Tahoma";ctx.fillText("نجت!",s.x,s.y-18);ctx.font="32px serif"}
+    ctx.fillStyle = "#ffe6a0";
+    ctx.beginPath();
+    ctx.arc(790, 95, 38, 0, Math.PI * 2);
+    ctx.fill();
+
+    for (let i = 0; i < 28; i++) {
+      const x = (i * 137 + 41) % W;
+      const y = 24 + (i * 71) % 210;
+      ctx.fillStyle = "rgba(255,255,220,.65)";
+      ctx.fillRect(x, y, 2, 2);
     }
-    ctx.textAlign="start";
-  }
-  function hud(){
-    ctx.fillStyle="#061924cc";ctx.fillRect(18,16,230,76);
-    ctx.fillStyle="#ffe18b";ctx.font="bold 19px Tahoma";
-    ctx.fillText("السفن المنقذة: "+arabicDigits(score),32,43);
-    ctx.fillStyle="#d7e4e5";ctx.font="16px Tahoma";
-    ctx.fillText("المرحلة: "+arabicDigits(level),32,68);
-    ctx.fillStyle="#f2a29a";ctx.fillText("المحاولات: "+arabicDigits(lives),32,88);
-  }
-  function update(dt){
-    if(state!=="playing")return;
-    spawn-=dt;if(spawn<=0){addShip();spawn=Math.max(1.25,2.35-level*.08)}
-    for(const s of ships){
-      if(s.saved){s.x+=100*dt;continue}
-      s.x+=s.speed*dt;
-      if(s.x>790){s.saved=true;lives--;beep(130,.18);if(lives<=0){state="over";showOverlay("انتهت المناوبة","أنقذت "+arabicDigits(score)+" سفينة. أعد المحاولة وحطّم رقمك القياسي!","العب مجددًا")}}
+
+    ctx.fillStyle = "#17445a";
+    ctx.beginPath();
+    ctx.moveTo(0, 360);
+    for (let x = 0; x <= W; x += 80) {
+      ctx.quadraticCurveTo(x + 40, 340 + Math.sin(x) * 7, x + 80, 360);
     }
-    ships=ships.filter(s=>!s.saved||s.x<950);
+    ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
+
+    ctx.fillStyle = "#d8c79d";
+    ctx.fillRect(0, 430, W, 110);
+
+    for (let i = 0; i < 8; i++) {
+      ctx.strokeStyle = "rgba(255,255,255,.12)";
+      ctx.beginPath();
+      ctx.moveTo(i * 145, 456 + (i % 3) * 17);
+      ctx.lineTo(i * 145 + 75, 456 + (i % 3) * 17);
+      ctx.stroke();
+    }
+
+    drawLighthouse();
+    drawGuard();
   }
-  function frame(time){
-    const dt=Math.min((time-last)/1000||0,.04);last=time;
-    update(dt);background();drawLighthouse();drawShips();hud();
+
+  function drawLighthouse() {
+    ctx.fillStyle = "#f1e9d3";
+    ctx.beginPath();
+    ctx.moveTo(70, 430); ctx.lineTo(92, 185); ctx.lineTo(190, 185);
+    ctx.lineTo(212, 430); ctx.closePath(); ctx.fill();
+
+    ctx.fillStyle = "#c94b42";
+    ctx.fillRect(88, 282, 106, 29);
+    ctx.fillRect(81, 365, 121, 29);
+
+    ctx.fillStyle = "#263c4b";
+    ctx.fillRect(104, 207, 74, 55);
+    ctx.fillStyle = "#ffe8a0";
+    ctx.fillRect(113, 216, 56, 37);
+    ctx.fillStyle = "rgba(255,238,160,.13)";
+    ctx.beginPath(); ctx.moveTo(169, 216); ctx.lineTo(560, 95); ctx.lineTo(560, 330); ctx.closePath(); ctx.fill();
+
+    ctx.fillStyle = "#d8d2bd";
+    ctx.fillRect(83, 170, 116, 16);
+    ctx.fillStyle = "#a63e38";
+    ctx.fillRect(96, 148, 90, 23);
+    ctx.fillStyle = "#ffe8a0";
+    ctx.fillRect(108, 153, 66, 15);
+    ctx.fillStyle = "#d8d2bd";
+    ctx.fillRect(135, 128, 13, 20);
+    ctx.fillStyle = "#263c4b";
+    ctx.fillRect(115, 376, 49, 54);
+    ctx.fillStyle = "#ffe49c";
+    ctx.beginPath(); ctx.arc(140, 402, 4, 0, Math.PI * 2); ctx.fill();
+  }
+
+  function drawGuard() {
+    const x = 305, y = 399;
+    ctx.fillStyle = "#263b49";
+    ctx.beginPath(); ctx.ellipse(x, y + 35, 32, 9, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#315a69";
+    ctx.fillRect(x - 19, y - 5, 38, 45);
+    ctx.fillStyle = "#e1ad83";
+    ctx.beginPath(); ctx.arc(x, y - 23, 17, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#263b49";
+    ctx.fillRect(x - 20, y - 43, 40, 9);
+    ctx.fillRect(x - 11, y - 54, 22, 13);
+    ctx.strokeStyle = "#e1ad83"; ctx.lineWidth = 8; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(x + 13, y + 5); ctx.lineTo(x + 39, y - 5); ctx.stroke();
+    ctx.strokeStyle = "#263b49"; ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.moveTo(x + 36, y - 8); ctx.lineTo(x + 62, y - 18); ctx.stroke();
+    ctx.fillStyle = "#ffd777";
+    ctx.beginPath(); ctx.arc(x + 63, y - 18, 5, 0, Math.PI * 2); ctx.fill();
+  }
+
+  function drawTarget(t) {
+    ctx.save();
+    ctx.translate(t.x, t.y);
+    ctx.fillStyle = "#e85e52";
+    ctx.beginPath(); ctx.arc(0, 0, 19, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#ffd777";
+    ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#e85e52";
+    ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  function draw() {
+    drawScene();
+    targets.forEach(drawTarget);
+
+    ctx.strokeStyle = "#ffe49c";
+    ctx.lineWidth = 4;
+    bullets.forEach(b => {
+      ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - b.vx * .035, b.y - b.vy * .035); ctx.stroke();
+    });
+
+    if (running && !paused && !ended) {
+      ctx.strokeStyle = "rgba(255,255,255,.45)";
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(aim.x, aim.y, 15, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(aim.x - 21, aim.y); ctx.lineTo(aim.x + 21, aim.y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(aim.x, aim.y - 21); ctx.lineTo(aim.x, aim.y + 21); ctx.stroke();
+    }
+
+    if (banner) {
+      ctx.fillStyle = "rgba(4,18,29,.72)";
+      ctx.fillRect(300, 28, 360, 48);
+      ctx.fillStyle = "#ffe49c";
+      ctx.font = "bold 23px Tahoma";
+      ctx.textAlign = "center";
+      ctx.fillText(banner, W / 2, 60);
+    }
+  }
+
+  function spawnTarget() {
+    targets.push({
+      x: W + 25,
+      y: 120 + Math.random() * 260,
+      speed: 85 + stage * 19 + Math.random() * 35,
+      wobble: Math.random() * 6.28
+    });
+  }
+
+  function shoot(x, y) {
+    if (!running || paused || ended) return;
+    aim = {x, y};
+    const from = {x: 368, y: 376};
+    const dx = x - from.x, dy = y - from.y;
+    const length = Math.hypot(dx, dy) || 1;
+    const speed = 680;
+    bullets.push({x: from.x, y: from.y, vx: dx / length * speed, vy: dy / length * speed});
+    tone(620, .055, "triangle");
+  }
+
+  function nextStage(now) {
+    if (hits < goals[stage - 1]) return;
+    if (stage === 6) {
+      ended = true; running = false;
+      title.textContent = "أحسنت يا حارس المنارة!";
+      description.textContent = `أنهيت المراحل الست وجمعت ${arabicNumber(score)} نقطة.`;
+      startButton.textContent = "العب من جديد";
+      overlay.classList.remove("hidden");
+      tone(780, .35);
+      return;
+    }
+    stage++;
+    hits = 0;
+    targets = [];
+    bullets = [];
+    lastSpawn = now;
+    banner = `استعد للمرحلة ${arabicNumber(stage)}`;
+    transitionAt = now + 1400;
+    tone(760, .16);
+    updateInfo();
+  }
+
+  function update(now) {
+    if (!running || paused || ended) return;
+
+    if (transitionAt) {
+      if (now >= transitionAt) { transitionAt = 0; banner = ""; }
+      return;
+    }
+
+    const dt = Math.min((now - lastTime) / 1000, .04);
+    lastTime = now;
+
+    const spawnGap = Math.max(620, 1550 - stage * 145);
+    if (now - lastSpawn > spawnGap) {
+      spawnTarget();
+      lastSpawn = now;
+    }
+
+    targets.forEach(t => {
+      t.x -= t.speed * dt;
+      t.y += Math.sin(now / 240 + t.wobble) * 18 * dt;
+    });
+
+    bullets.forEach(b => { b.x += b.vx * dt; b.y += b.vy * dt; });
+    bullets = bullets.filter(b => b.x > -20 && b.x < W + 20 && b.y > -20 && b.y < H + 20);
+
+    for (let i = targets.length - 1; i >= 0; i--) {
+      if (targets[i].x < 220) {
+        targets.splice(i, 1);
+        lives--;
+        updateInfo();
+        tone(170, .16, "sawtooth");
+        if (lives <= 0) {
+          ended = true; running = false;
+          title.textContent = "انتهت اللعبة";
+          description.textContent = `نقاطك: ${arabicNumber(score)}. حاول مرة أخرى واحمِ المنارة!`;
+          startButton.textContent = "حاول مرة أخرى";
+          overlay.classList.remove("hidden");
+          return;
+        }
+      }
+    }
+
+    for (let i = bullets.length - 1; i >= 0; i--) {
+      let hit = false;
+      for (let j = targets.length - 1; j >= 0; j--) {
+        if (Math.hypot(bullets[i].x - targets[j].x, bullets[i].y - targets[j].y) < 25) {
+          bullets.splice(i, 1);
+          targets.splice(j, 1);
+          score += 100;
+          hits++;
+          hit = true;
+          tone(920, .08, "triangle");
+          updateInfo();
+          break;
+        }
+      }
+      if (hit) continue;
+    }
+
+    nextStage(now);
+  }
+
+  function frame(now) {
+    update(now);
+    draw();
     requestAnimationFrame(frame);
   }
+
+  function pointerPosition(event) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: (event.clientX - rect.left) * W / rect.width,
+      y: (event.clientY - rect.top) * H / rect.height
+    };
+  }
+
+  canvas.addEventListener("pointerdown", event => {
+    event.preventDefault();
+    const p = pointerPosition(event);
+    shoot(p.x, p.y);
+  });
+
+  startButton.addEventListener("click", () => {
+    if (ended) reset();
+    tone(500, .08);
+    running = true; paused = false; ended = false;
+    overlay.classList.add("hidden");
+    lastTime = performance.now();
+    lastSpawn = lastTime;
+    banner = "";
+  });
+
+  pauseButton.addEventListener("click", () => {
+    if (!running || ended) return;
+    paused = !paused;
+    pauseButton.textContent = paused ? "متابعة" : "إيقاف مؤقت";
+    banner = paused ? "اللعبة متوقفة مؤقتًا" : "";
+    if (!paused) lastTime = performance.now();
+  });
+
+  soundButton.addEventListener("click", () => {
+    soundOn = !soundOn;
+    soundButton.textContent = soundOn ? "الصوت: تشغيل" : "الصوت: إيقاف";
+    if (soundOn) tone(520, .08);
+  });
+
+  function reset() {
+    stage = 1; score = 0; lives = 5; hits = 0;
+    targets = []; bullets = [];
+    running = false; paused = false; ended = false;
+    transitionAt = 0; banner = "";
+    pauseButton.textContent = "إيقاف مؤقت";
+    title.textContent = "حارس المنارة";
+    description.textContent = "احمِ المنارة من الأهداف القادمة! المس الهدف أو انقر عليه لإطلاق النار. اجتز المراحل الست.";
+    startButton.textContent = "ابدأ اللعب";
+    updateInfo();
+    overlay.classList.remove("hidden");
+    draw();
+  }
+
+  document.getElementById("restart").addEventListener("click", reset);
+
+  updateInfo();
   requestAnimationFrame(frame);
 })();
 </script>
 </body>
 </html>
-```
